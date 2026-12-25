@@ -1,0 +1,19 @@
+#!/bin/sh
+# Starts the game from the AppImage, mounted or unpacked. Only shell built-ins: PATH may be empty.
+case "$0" in
+    */*) HERE=${0%/*} ;;
+    *) HERE=. ;;
+esac
+# nothing is written beside the program: a launcher or --data names the folder, else it is the user's own data folder
+if [ -z "$RECOMPLAUNCHER_DATA" ]; then
+    export RECOMPLAUNCHER_DATA="${XDG_DATA_HOME:-$HOME/.local/share}/SpyHunter"
+fi
+# the assets folder is beside the AppImage, unless --game names the copy
+GAME=
+for arg in "$@"; do
+    case "$arg" in --game | --game=*) GAME=given ;; esac
+done
+if [ -z "$GAME" ] && [ -n "$APPIMAGE" ]; then
+    set -- "--game=${APPIMAGE%/*}/assets" "$@"
+fi
+exec "$HERE/usr/bin/SpyHunter" "$@"

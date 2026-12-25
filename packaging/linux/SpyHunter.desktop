@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=SpyHunter
+Comment=Native port of the 2002 Xbox game, from your own copy
+Exec=SpyHunter
+Icon=SpyHunter
+Categories=Game;
+Terminal=false
