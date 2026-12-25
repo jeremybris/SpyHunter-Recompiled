@@ -163,5 +163,10 @@ Known: the log has harmless warnings for a few file names the game itself builds
 libraries it uses are listed in `sdk/THIRD_PARTY.txt`. The AppImage starts with the
 [AppImage runtime](https://github.com/AppImage/type2-runtime).
 
+## Licence
+
+MIT, see [LICENSE](LICENSE). The SDK in `sdk/` has its own MIT licence, [sdk/LICENSE](sdk/LICENSE), and the libraries it uses
+are listed in [sdk/THIRD_PARTY.txt](sdk/THIRD_PARTY.txt). None of this covers the game, which belongs to its owners.
+
 This project is not affiliated with or endorsed by the game's developers or publishers. SpyHunter is a trademark of its
 owner.

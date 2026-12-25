@@ -24,10 +24,11 @@ trap 'rm -r "$STAGE"' EXIT
 DIR="$STAGE/$NAME"
 mkdir -p "$DIR/assets" "$DIR/compiler"
 # RecompLauncher reads recomplauncher.json from the top of the archive, beside the program
-cp "$OUT/SpyHunter" "$OUT/SpyHunterClassic" "$OUT/libdxcompiler.so" "$OUT/libdxil.so" recomplauncher.json README.md \
+cp "$OUT/SpyHunter" "$OUT/SpyHunterClassic" "$OUT/libdxcompiler.so" "$OUT/libdxil.so" recomplauncher.json README.md LICENSE \
     "$SDK/THIRD_PARTY.txt" "$DIR/"
 # the compiler folder without its work folder
 for part in xbe_recomp config include xdk; do cp -r "$OUT/compiler/$part" "$DIR/compiler/"; done
+cp "$SDK/LICENSE" "$DIR/compiler/"
 strip "$DIR/SpyHunter" "$DIR/SpyHunterClassic" "$DIR/compiler/xbe_recomp"
 if [ -n "$LLVM" ]; then
     mkdir -p "$DIR/compiler/llvm/bin" "$DIR/compiler/llvm/lib"

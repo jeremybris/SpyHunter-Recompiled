@@ -26,7 +26,9 @@ mkdir "%OUT%\release\assets"
 rem xbe_recomp.exe needs its own copy of the runtime, Windows only looks beside the exe it starts
 del /q "%OUT%\compiler\*.dll" 2>nul
 for %%f in (msvcp140 vcruntime140 vcruntime140_1) do copy /y "%VCRUNTIME%\%%f.dll" "%OUT%\compiler\" >nul
+rem the SDK's licence goes with the SDK's code
+copy /y "%SDK%\LICENSE" "%OUT%\compiler\LICENSE" >nul
 rem RecompLauncher reads recomplauncher.json from the top of the zip, beside the exe. The compiler folder goes without
 rem its work folder, which holds the game's translated code
-7z a "%ZIP%" ".\%OUT%\%GAME_EXE%.exe" ".\%OUT%\%GAME_EXE%Classic.exe" .\recomplauncher.json ".\%OUT%\release\assets" ".\%OUT%\compiler" ".\%OUT%\dxcompiler.dll" ".\%OUT%\dxil.dll" .\README.md "%SDK%\THIRD_PARTY.txt" "%D3DCOMPILER%" "%VCRUNTIME%\msvcp140.dll" "%VCRUNTIME%\vcruntime140.dll" "%VCRUNTIME%\vcruntime140_1.dll" -xr!work >nul || exit /b 1
+7z a "%ZIP%" ".\%OUT%\%GAME_EXE%.exe" ".\%OUT%\%GAME_EXE%Classic.exe" .\recomplauncher.json ".\%OUT%\release\assets" ".\%OUT%\compiler" ".\%OUT%\dxcompiler.dll" ".\%OUT%\dxil.dll" .\README.md .\LICENSE "%SDK%\THIRD_PARTY.txt" "%D3DCOMPILER%" "%VCRUNTIME%\msvcp140.dll" "%VCRUNTIME%\vcruntime140.dll" "%VCRUNTIME%\vcruntime140_1.dll" -xr!work >nul || exit /b 1
 echo %ZIP%

@@ -27,7 +27,7 @@ tar -C "$STAGE" -xf "$ARCHIVE"
 mv "$STAGE/$NAME" "$DIR/usr/bin"
 rmdir "$DIR/usr/bin/assets"
 # RecompLauncher reads recomplauncher.json from the top of the AppImage
-mv "$DIR/usr/bin/recomplauncher.json" "$DIR/usr/bin/README.md" "$DIR/usr/bin/THIRD_PARTY.txt" "$DIR/"
+mv "$DIR/usr/bin/recomplauncher.json" "$DIR/usr/bin/README.md" "$DIR/usr/bin/LICENSE" "$DIR/usr/bin/THIRD_PARTY.txt" "$DIR/"
 cp packaging/linux/AppRun packaging/linux/SpyHunter.desktop packaging/linux/SpyHunter.svg "$DIR/"
 ln -s SpyHunter.svg "$DIR/.DirIcon"
 chmod 755 "$DIR" "$DIR/usr" "$DIR/AppRun"
