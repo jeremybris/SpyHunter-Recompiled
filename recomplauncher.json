@@ -162,6 +162,60 @@
       "defaults": { "colour_blind": "0" }
     },
     {
+      "id": "cheat_unlock_all", "label": "Everything unlocked", "group": "Cheats",
+      "help": "Every mission, movie and entry of the game's cheat grid.",
+      "choices": [
+        { "label": "Off", "set": { "cheat_unlock_all": "false" } },
+        { "label": "On", "set": { "cheat_unlock_all": "true" } }
+      ],
+      "defaults": { "cheat_unlock_all": "false" }
+    },
+    {
+      "id": "cheat_animatic", "label": "Early Test Animatic", "group": "Cheats",
+      "help": "In Extras, Movie Player.",
+      "choices": [
+        { "label": "Off", "set": { "cheat_animatic": "false" } },
+        { "label": "On", "set": { "cheat_animatic": "true" } }
+      ],
+      "defaults": { "cheat_animatic": "false" }
+    },
+    {
+      "id": "cheat_making_of", "label": "Making of Spy Hunter", "group": "Cheats",
+      "help": "In Extras, Movie Player.",
+      "choices": [
+        { "label": "Off", "set": { "cheat_making_of": "false" } },
+        { "label": "On", "set": { "cheat_making_of": "true" } }
+      ],
+      "defaults": { "cheat_making_of": "false" }
+    },
+    {
+      "id": "cheat_saliva_theme", "label": "Saliva: Spy Hunter Theme", "group": "Cheats",
+      "help": "In Extras, Movie Player.",
+      "choices": [
+        { "label": "Off", "set": { "cheat_saliva_theme": "false" } },
+        { "label": "On", "set": { "cheat_saliva_theme": "true" } }
+      ],
+      "defaults": { "cheat_saliva_theme": "false" }
+    },
+    {
+      "id": "cheat_saliva_disease", "label": "Saliva: Your Disease", "group": "Cheats",
+      "help": "In Extras, Movie Player.",
+      "choices": [
+        { "label": "Off", "set": { "cheat_saliva_disease": "false" } },
+        { "label": "On", "set": { "cheat_saliva_disease": "true" } }
+      ],
+      "defaults": { "cheat_saliva_disease": "false" }
+    },
+    {
+      "id": "cheat_concept_art", "label": "SpyHunter Concept Art", "group": "Cheats",
+      "help": "In Extras, Movie Player.",
+      "choices": [
+        { "label": "Off", "set": { "cheat_concept_art": "false" } },
+        { "label": "On", "set": { "cheat_concept_art": "true" } }
+      ],
+      "defaults": { "cheat_concept_art": "false" }
+    },
+    {
       "id": "renderer", "label": "Renderer", "group": "Advanced",
       "help": "What the Windows version draws with. Change it only if the picture is wrong or the game doesn't start. The Linux version always uses Vulkan.",
       "choices": [

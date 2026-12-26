@@ -31,11 +31,26 @@ The settings are in the game: System Options, then Recomp, in the main menu, and
 Left and right change a row, at once, and the choice is kept: widescreen, resolution, render resolution, display mode,
 vertical sync, anti-aliasing, texture filtering, brightness, intro videos.
 
+**Cheats**: System Options, then Cheats, in the main menu, has the game's cheat codes as switches. All are off at first, and
+the choice is kept (`cheat_...` in `settings.toml`). Typing a code as a new agent's name still works.
+
+| Switch | Code | |
+|---|---|---|
+| Everything unlocked | `GDOG57` | Every mission, movie and entry of Extras, Cheat Grid (green HUD, night vision, tiny spy, super spy and more), and 16:40 for every mission |
+| Early test animatic | `WOODY` | In Extras, Movie Player, as the next four |
+| Making of Spy Hunter | `MAKING` | |
+| Saliva: Spy Hunter Theme | `GUNN` | |
+| Saliva: Your Disease | `SALIVA` | |
+| SpyHunter concept art | `SHAWN` | |
+| 1983 Spy Hunter arcade game | `OGSPY` | Starts it at once, so it is off again afterwards |
+
+What was unlocked by playing stays unlocked with the switches off.
+
 Quit, the last entry of the main menu and of the pause menu, closes the game; the pause menu asks first.
 
 The game starts in borderless fullscreen. The mouse cursor is hidden in both fullscreen modes, except over the F10 panel.
 
-F10 opens all of them, with the renderer, HDR and sound output too. Besides the display, renderer and sound rows:
+F10 opens the Recomp settings too, with the renderer, HDR and sound output. Besides the display, renderer and sound rows:
 
 | Setting | `settings.toml` | |
 |---|---|---|
@@ -58,7 +73,7 @@ Xbox, PlayStation and Switch controllers are supported; the keyboard is always c
 | Arrows | D-pad | |
 | Enter / Backspace | START / BACK | Pause / - |
 
-**The 1983 game**: enter `OGSPY` as a new agent's name. START inserts a coin, starts and calls the weapons van; right trigger
+**The 1983 game**: the last row of Cheats, or enter `OGSPY` as a new agent's name. START inserts a coin, starts and calls the weapons van; right trigger
 accelerates, left trigger changes gears (it only pulls away in low), A machine guns, B smoke, X oil, Y missiles. Hold BACK
 for half a second to return. `SpyHunterClassic` starts it directly.
 
@@ -85,15 +100,15 @@ Needs Visual Studio with the C++ tools and LLVM (clang), and the disc's files in
 
     tools\build.bat -j 8
 
-About five minutes from nothing, seconds after a change. `release.bat v0.1.0` then packs `SpyHunter-v0.1.0-Windows-x64.zip`. No game
+About five minutes from nothing, seconds after a change. `release.bat v0.2.0` then packs `SpyHunter-v0.2.0-Windows-x64.zip`. No game
 code goes in a release. Do not regenerate `config\game.toml` with `xbe_symbols`: some
 library functions in it were found by hand, and the hooks are listed there.
 
 ### Linux
 
     ./build.sh          # out/build/linux-release/SpyHunter
-    ./release.sh v0.1.0 --llvm /usr/lib/llvm-15    # SpyHunter-v0.1.0-Linux-x64.tar.xz
-    ./appimage.sh SpyHunter-v0.1.0-Linux-x64.tar.xz --runtime <file>    # the AppImage, from that archive
+    ./release.sh v0.2.0 --llvm /usr/lib/llvm-15    # SpyHunter-v0.2.0-Linux-x64.tar.xz
+    ./appimage.sh SpyHunter-v0.2.0-Linux-x64.tar.xz --runtime <file>    # the AppImage, from that archive
 
 `--llvm` packs that LLVM's clang and lld, so the player needs no compiler. Without it the release uses the player's clang, 15 or
 newer. Pack on the oldest system the release should run on. `appimage.sh` names the [AppImage runtime](https://github.com/AppImage/type2-runtime)
@@ -131,6 +146,7 @@ Checked with scripted runs of up to about a minute each, on one PC (Intel Arc B3
 - 60 frames a second in missions 1 and 12 (the heaviest seen), 1080p, Direct3D 12
 - Direct3D 12, Direct3D 11 and Vulkan
 - The Recomp settings in the main menu and the pause menu, one and two players
+- The cheat switches, each on and off: the five movies played, a locked mission opened, the cheat grid, the 1983 game
 - Intro movies; sound in menus, missions, movies and the 1983 game (measured, not judged by ear)
 - The 1983 game: launch, play, return
 

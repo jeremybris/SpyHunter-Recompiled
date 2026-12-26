@@ -8,6 +8,7 @@
 #include <string>
 #include <unordered_map>
 
+#include "cheats.h"
 #include "gpu/shaders.h"
 #include "gpu/state.h"
 #include "xdk/hle.h"
@@ -44,6 +45,7 @@ uint32_t g_spy_brightness = 100;  // settings.toml: brightness, 100 to 200
 void SpyApplyBrightness() {  // whenever the game reads the controllers
     static uint32_t applied = 100;
     TestAgent();
+    SpyApplyCheats();
     uint32_t want = std::clamp(g_spy_brightness, 100u, 200u);
     if (want == applied) return;
     uint8_t ramp[768];

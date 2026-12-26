@@ -10,6 +10,8 @@ extern bool g_spy_skip_intro;
 extern bool g_spy_widescreen;
 extern uint32_t g_spy_brightness;
 extern const bool kSpyClassic;
+// the rows of the game's Cheats page (src/game/cheats.cpp)
+bool g_spy_cheats[6];
 bool SpyWideFrame();
 
 // rows of the F10 panel
@@ -52,7 +54,9 @@ const app::GameInfo app::kGame = {
     .splash = L"splash",                  // optional splash.png or splash.bmp beside the exe
     .missing = L"Put the game in the assets folder: its disc image (.iso), or default.xbe with its folders beside it.",
     .images = {{"default.xbe", "SpyHunter"}, {"spy.xbe", "SpyHunterClassic"}},  // each recompiled xbe and its exe, for title launches
-    .options = {{"skip_intro", &g_spy_skip_intro, nullptr}, {"widescreen", &g_spy_widescreen, nullptr}, {"brightness", nullptr, &g_spy_brightness}},  // game settings kept in the settings file
+    .options = {{"skip_intro", &g_spy_skip_intro, nullptr}, {"widescreen", &g_spy_widescreen, nullptr}, {"brightness", nullptr, &g_spy_brightness},
+                {"cheat_unlock_all", &g_spy_cheats[0], nullptr}, {"cheat_animatic", &g_spy_cheats[1], nullptr}, {"cheat_making_of", &g_spy_cheats[2], nullptr},
+                {"cheat_saliva_theme", &g_spy_cheats[3], nullptr}, {"cheat_saliva_disease", &g_spy_cheats[4], nullptr}, {"cheat_concept_art", &g_spy_cheats[5], nullptr}},  // game settings kept in the settings file
     .load = nullptr,                      // reads more from the settings file's toml::table
     .save = nullptr,                      // writes more into it
     .init = SpyInit,                      // after the settings load, before the window and boot

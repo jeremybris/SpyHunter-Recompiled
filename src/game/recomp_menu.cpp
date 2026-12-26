@@ -1,13 +1,14 @@
 // The port's settings in the game's own menus: "RECOMP" as the fourth entry of System Options in the main menu, and as
-// the seventh row of the pause menu's options. And QUIT, the fifth entry of the main menu itself and
+// the seventh row of the pause menu's options. "CHEATS", the fifth entry of System Options, is a page of the same kind
+// with the game's cheat codes as switches (cheats.cpp). And QUIT, the fifth entry of the main menu itself and
 // of the pause menu's row.
 //
 // The main menu is a list of page objects (class_173758 +0xAC, by number); System Options is number 3. Its Recomp page
-// has no object of its own, since what the game calls must be one of its functions: it is System Options again, entered
-// through the game's own fade from page 3 to page 3, with g_open set. It is drawn by the Settings page, whose rows are
+// and its Cheats page have no object of their own, since what the game calls must be one of its functions: they are System
+// Options again, entered through the game's own fade from page 3 to page 3, with g_open set. They are drawn by the Settings page, whose rows are
 // left out while g_hide_rows is set, and the pause menu's by the options there in the same way.
 //
-// A row's value is the F10 panel's, which is also what steps it, so both always agree.
+// A Recomp row's value is the F10 panel's, which is also what steps it, so both always agree.
 #include <algorithm>
 #include <cctype>
 #include <chrono>
@@ -18,6 +19,7 @@
 
 #include "app/app.h"
 #include "app/panel.h"
+#include "cheats.h"
 #include "xdk/hle.h"
 
 namespace {
@@ -52,7 +54,7 @@ struct Color {
 constexpr Color kOn{0.4043f, 0.549f, 1, 0.9f}, kOff{0.2149f, 0.2649f, 0.402f, 1};  // of the pause menu's rows
 constexpr float kRowScale = 0.85f;
 constexpr int kMenuStep = 25, kPauseRowStep = 27;  // from row to row, what each frame has room for
-constexpr int kValueX = 270, kRightEdge = 590;
+constexpr int kValueX = 270, kSwitchX = 390, kRightEdge = 590;
 
 float F32(uint32_t at) {
     float v;
@@ -78,9 +80,10 @@ uint32_t Lasting(const char* s) {
     std::memcpy(kernel::HostPtr(at), s, std::strlen(s) + 1);
     return at;
 }
-uint32_t Title() {
-    static const uint32_t at = Lasting("RECOMP");
-    return at;
+enum Page { kNone, kRecomp, kCheats };
+uint32_t Title(Page page) {
+    static const uint32_t recomp = Lasting("RECOMP"), cheats = Lasting("CHEATS");
+    return page == kCheats ? cheats : recomp;
 }
 uint32_t Text(const std::string& s) {
     constexpr size_t kSize = 64;
@@ -95,6 +98,9 @@ uint32_t Text(const std::string& s) {
 // ---- Rows
 
 int g_row = 0;  // the selected one
+
+int RowCount(Page page) { return page == kCheats ? cheats::kCount : kRowCount; }
+const char* RowText(Page page, int row) { return page == kCheats ? cheats::Label(row) : kRows[row].text; }
 
 // drawn every frame, and reading the rows asks Windows for its monitors: read again twice a second, or when stepped
 std::string Value(const char* setting, bool fresh = false) {
@@ -113,12 +119,16 @@ std::string Value(const char* setting, bool fresh = false) {
         }
     return "";
 }
-void StepValue(int step) {
+std::string RowValue(Page page, int row) {
+    return page == kCheats ? cheats::IsOn(row) ? "ON" : "OFF" : Value(kRows[row].setting);
+}
+void StepValue(X86Context& ctx, Page page, int step) {
+    if (page == kCheats) return cheats::Switch(ctx, g_row);
     const char* setting = kRows[g_row].setting;
     app::panel::StepSettingsRow(setting, step);
     LOGR("recomp menu: %s is now %s", setting, Value(setting, true).c_str());
 }
-void MoveRow(int step) { g_row = (g_row + step + kRowCount) % kRowCount; }
+void MoveRow(Page page, int step) { g_row = (g_row + step + RowCount(page)) % RowCount(page); }
 
 // ---- Drawing. Screen positions are the game's: 640 by 480, texts from the bottom up
 
@@ -146,13 +156,13 @@ void DrawString(X86Context& ctx, uint32_t text, const std::string& s, int x, int
 }
 
 // first: the game's own first row, an object with its place and its text object
-void DrawRows(X86Context& ctx, uint32_t first, int step, float alpha) {
+void DrawRows(X86Context& ctx, Page page, uint32_t first, int step, float alpha) {
     const uint32_t text = R32(first + 0x34);
     const int x = int(R32(first)), top = 0x1AE - int(R32(first + 4));
-    for (int i = 0; i < kRowCount; i++) {
+    for (int i = 0; i < RowCount(page); i++) {
         const Color& color = i == g_row ? kOn : kOff;
-        DrawString(ctx, text, kRows[i].text, x, top - i * step, color, alpha, kRowScale);
-        DrawString(ctx, text, Value(kRows[i].setting), x + kValueX, top - i * step, color, alpha, kRowScale, kRightEdge);
+        DrawString(ctx, text, RowText(page, i), x, top - i * step, color, alpha, kRowScale);
+        DrawString(ctx, text, RowValue(page, i), x + (page == kCheats ? kSwitchX : kValueX), top - i * step, color, alpha, kRowScale, kRightEdge);
     }
 }
 
@@ -167,17 +177,17 @@ void PlaceGlow(X86Context& ctx, uint32_t glow, uint32_t first, const char* label
 // the language table's title for the length of a call
 struct TitleSwap {
     uint32_t at, was;
-    explicit TitleSwap(uint32_t table) : at(table + 4 * uint32_t(Language())), was(R32(at)) { W32(at, Title()); }
+    TitleSwap(uint32_t table, Page page) : at(table + 4 * uint32_t(Language())), was(R32(at)) { W32(at, Title(page)); }
     ~TitleSwap() { W32(at, was); }
 };
 
-bool g_hide_rows = false;  // while the game draws one of its options pages for a Recomp page
+bool g_hide_rows = false;  // while the game draws one of its options pages for one of these
 
 // ---- Main menu
 
 uint32_t g_settings_page = 0;  // the Settings page's object, made with System Options
-bool g_open = false;           // page 3 is the Recomp page
-bool g_opening = false;        // and will be, once faded over
+Page g_open = kNone;           // what page 3 is now, if not System Options
+Page g_opening = kNone;        // and will be, once faded over
 
 enum Sound : uint32_t { kMove = 0x71510, kAccept = 0x71540 };
 void Play(X86Context& ctx, Sound sound) { Call(ctx, CallGuest(ctx, 0x72F90, {}), sound); }
@@ -188,8 +198,8 @@ bool IsOpen(uint32_t page) { return g_open && R32(page) == kSystemVtable; }
 bool MenuInput(X86Context& ctx, int move, int step) {
     if (!IsOpen(ctx.ecx)) return false;
     X86Context before = ctx;
-    if (move) MoveRow(move);
-    if (step) StepValue(step);
+    if (move) MoveRow(g_open, move);
+    if (step) StepValue(ctx, g_open, step);
     Play(ctx, kMove);
     ctx = before;
     kernel::Return(ctx, 0, 0);
@@ -212,9 +222,16 @@ void AddEntry(X86Context& ctx, uint32_t page, uint32_t text, const char* label, 
     Call(ctx, R32(entry + 0x60), 0xEE310, {kMenuCentre - glow_width / 2, kGlowTop - y});
 }
 
-// the main menu: its four entries are 40 to 45 apart, five have the ring's middle to themselves at 40
-constexpr uint32_t kMainRow = 0x20, kQuitRow = 4, kMainTop = 299, kMainStep = 40;
+// the main menu and System Options: the game's entries are 40 to 45 apart, five have the ring's middle to themselves at 40
+constexpr uint32_t kMainRow = 0x20, kQuitRow = 4, kSystemRow = 0x10, kRecompEntry = 3, kCheatsEntry = 4, kMainTop = 299, kMainStep = 40;
 int g_placing = -1;     // the entry being placed while the game makes the page
+void PlaceGlows(X86Context& ctx, uint32_t page, std::initializer_list<uint32_t> lefts) {
+    uint32_t i = 0;
+    for (uint32_t left : lefts) {
+        Call(ctx, R32(R32(R32(page + 4) + i * 4) + 0x60), 0xEE310, {left, kGlowTop - kMainTop + kMainStep * i});
+        i++;
+    }
+}
 bool g_quitting = false;
 
 // closes the window, as its own button does; the menus take no more input until then
@@ -241,9 +258,7 @@ X86_FUNC(sub_00054BD0) {
     __imp__sub_00054BD0(ctx, base);
     g_placing = -1;
     const X86Context after = ctx;
-    constexpr uint32_t kGlowX[] = {180, 170, 162, 210};  // as the game has them
-    for (uint32_t i = 0; i < kQuitRow; i++)
-        Call(ctx, R32(R32(R32(page + 4) + i * 4) + 0x60), 0xEE310, {kGlowX[i], kGlowTop - kMainTop + kMainStep * i});
+    PlaceGlows(ctx, page, {180, 170, 162, 210});  // as the game has them
     static const uint32_t text = Lasting("QUIT");
     AddEntry(ctx, page, text, "QUIT", kMainTop - kMainStep * kQuitRow, 150);
     ctx = after;
@@ -257,14 +272,18 @@ X86_FUNC(sub_00054800) {
     kernel::Return(ctx, 0, 0);
 }
 
-// 0x60FF0 makes System Options: its entries are SETTINGS, CONTROLLER and EXTRAS, placed as the main menu's first three
+// 0x60FF0 makes System Options: its entries are SETTINGS, CONTROLLER and EXTRAS
 X86_EXTERN_FUNC(__imp__sub_00060FF0);
 X86_FUNC(sub_00060FF0) {
     const uint32_t page = ctx.ecx;
+    g_placing = 0;
     __imp__sub_00060FF0(ctx, base);
+    g_placing = -1;
     X86Context after = ctx;
-    g_open = g_opening = false;
-    AddEntry(ctx, page, Title(), "RECOMP", 150, 190);
+    g_open = g_opening = kNone;
+    PlaceGlows(ctx, page, {215, 190, 230});  // as the game has them
+    AddEntry(ctx, page, Title(kRecomp), "RECOMP", kMainTop - kMainStep * kRecompEntry, 190);
+    AddEntry(ctx, page, Title(kCheats), "CHEATS", kMainTop - kMainStep * kCheatsEntry, 190);
     ctx = after;
 }
 
@@ -275,13 +294,15 @@ X86_FUNC(sub_0006BC50) {
     g_settings_page = ctx.eax;
 }
 
-// 0x60D30: the page behind the selected entry, asked when A is pressed. On the Recomp page A steps the row
+// 0x60D30: the page behind the selected entry, asked when A is pressed. On the pages added here A steps the row
 X86_EXTERN_FUNC(__imp__sub_00060D30);
 X86_FUNC(sub_00060D30) {
-    const uint32_t page = ctx.ecx;
-    if (R32(page) != kSystemVtable || (!g_open && R32(page + 0x10) != 3)) return __imp__sub_00060D30(ctx, base);
-    if (g_open) StepValue(1);
-    else g_opening = true, g_row = 0;
+    const uint32_t page = ctx.ecx, entry = R32(page + kSystemRow);
+    if (R32(page) != kSystemVtable || (!g_open && entry < kRecompEntry)) return __imp__sub_00060D30(ctx, base);
+    const X86Context before = ctx;
+    if (g_open) StepValue(ctx, g_open, 1);
+    else g_opening = entry == kCheatsEntry ? kCheats : kRecomp, g_row = 0;
+    ctx = before;
     kernel::Return(ctx, kSystemOptions, 0);
 }
 
@@ -293,7 +314,7 @@ X86_FUNC(sub_00071780) {
     if (R32(kPageNumber) == kSystemOptions) {
         if (to == kSystemOptions && !g_opening) return kernel::Return(ctx, 0, 1);  // A on a row
         if (to != kSystemOptions) {
-            g_opening = false;
+            g_opening = kNone;
             if (g_open) W32(ctx.esp + 4, kSystemOptions);  // back to System Options, not to what is before it
         }
     }
@@ -305,7 +326,7 @@ X86_EXTERN_FUNC(__imp__sub_0006BFB0);
 X86_FUNC(sub_0006BFB0) {
     if (R32(ctx.ecx) == kSystemVtable) {
         g_open = g_opening;
-        g_opening = false;
+        g_opening = kNone;
     }
     __imp__sub_0006BFB0(ctx, base);
 }
@@ -335,19 +356,19 @@ X86_FUNC(sub_00060D90) {
     constexpr uint32_t kRow = 0x10, kNoRow = 100, kFirstRow = 0x2C, kGlow = 0x44;
     const X86Context before = ctx;
     const uint32_t page = g_settings_page, first = R32(page + kFirstRow), row = R32(page + kRow);
-    PlaceGlow(ctx, R32(page + kGlow), first, kRows[g_row].text, kRowScale, 0, int(R32(0x1F1860)) + 115 + g_row * kMenuStep);
+    PlaceGlow(ctx, R32(page + kGlow), first, RowText(g_open, g_row), kRowScale, 0, int(R32(0x1F1860)) + 115 + g_row * kMenuStep);
     W32(page + kRow, kNoRow);  // the glow stays where it was put
     g_hide_rows = true;
     ctx = before;
     ctx.ecx = page;
     {
-        TitleSwap title(0x1C26B0);
+        TitleSwap title(0x1C26B0, g_open);
         __imp__sub_0006BA00(ctx, base);
     }
     const X86Context after = ctx;
     g_hide_rows = false;
     W32(page + kRow, row);
-    DrawRows(ctx, first, kMenuStep, 1);
+    DrawRows(ctx, g_open, first, kMenuStep, 1);
     ctx = after;
 }
 
@@ -416,10 +437,10 @@ X86_FUNC(sub_0008B630) {
         const int direction = Direction(pad);
         bool sound = true;
         if (Pressed(pad, kB) || Pressed(pad, kBack)) g_pause_open = false;
-        else if (Pressed(pad, kA) || Pressed(pad, kStart) || direction == kRight) StepValue(1);
-        else if (direction == kLeft) StepValue(-1);
-        else if (direction == kUp) MoveRow(-1);
-        else if (direction == kDown) MoveRow(1);
+        else if (Pressed(pad, kA) || Pressed(pad, kStart) || direction == kRight) StepValue(ctx, kRecomp, 1);
+        else if (direction == kLeft) StepValue(ctx, kRecomp, -1);
+        else if (direction == kUp) MoveRow(kRecomp, -1);
+        else if (direction == kDown) MoveRow(kRecomp, 1);
         else sound = false;
         if (sound) PauseSound(ctx, menu);
         ctx = before;
@@ -453,7 +474,7 @@ X86_FUNC(sub_00087370) {
     }
     if (g_pause_open) {
         g_hide_rows = true;
-        TitleSwap title(0x1DC00C);
+        TitleSwap title(0x1DC00C, kRecomp);
         __imp__sub_00087370(ctx, base);
         g_hide_rows = false;
     } else {
@@ -462,7 +483,7 @@ X86_FUNC(sub_00087370) {
     const X86Context after = ctx;
     const float alpha = F32(menu + kAlpha);
     if (g_pause_open) {
-        DrawRows(ctx, first, kPauseRowStep, alpha);
+        DrawRows(ctx, kRecomp, first, kPauseRowStep, alpha);
     } else {
         const uint32_t text = R32(first + 0x34);
         DrawString(ctx, text, "RECOMP", int(R32(first)), 0x1AE - int(R32(first + 4)) - 6 * kPauseStep, row == kRecompRow ? kOn : kOff,
