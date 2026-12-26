@@ -990,8 +990,9 @@ std::string FixedVertexHlsl(uint16_t regs, bool pretransformed, uint64_t decode,
             s += F("    oT%d = %s;\n", t, in.c_str());
             continue;
         }
-        // generated coordinates are view space; a transform takes the set with 1 after its last element
+        // generated coordinates are view space, or the model's own; a transform takes the set with 1 after its last element
         std::string c = gen == 1 ? "float4(vn, 1)" : gen == 2 ? "float4(vp, 1)" : gen == 3 ? "float4(reflect(normalize(vp), vn), 1)"
+                        : gen == 4 ? "ip"  // D3DTSS_TCI_OBJECT: the position before any transform
                         : size == 1 ? F("float4(%s.x, 1, 0, 0)", in.c_str()) : size == 2 ? F("float4(%s.xy, 1, 0)", in.c_str())
                         : size == 3 ? F("float4(%s.xyz, 1)", in.c_str()) : in;
         if (!count) {

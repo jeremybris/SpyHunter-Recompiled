@@ -100,15 +100,15 @@ Needs Visual Studio with the C++ tools and LLVM (clang), and the disc's files in
 
     tools\build.bat -j 8
 
-About five minutes from nothing, seconds after a change. `release.bat v0.2.1` then packs `SpyHunter-v0.2.1-Windows-x64.zip`. No game
+About five minutes from nothing, seconds after a change. `release.bat v0.2.2` then packs `SpyHunter-v0.2.2-Windows-x64.zip`. No game
 code goes in a release. Do not regenerate `config\game.toml` with `xbe_symbols`: some
 library functions in it were found by hand, and the hooks are listed there.
 
 ### Linux
 
     ./build.sh          # out/build/linux-release/SpyHunter
-    ./release.sh v0.2.1 --llvm /usr/lib/llvm-15    # SpyHunter-v0.2.1-Linux-x64.tar.xz
-    ./appimage.sh SpyHunter-v0.2.1-Linux-x64.tar.xz --runtime <file>    # the AppImage, from that archive
+    ./release.sh v0.2.2 --llvm /usr/lib/llvm-15    # SpyHunter-v0.2.2-Linux-x64.tar.xz
+    ./appimage.sh SpyHunter-v0.2.2-Linux-x64.tar.xz --runtime <file>    # the AppImage, from that archive
 
 `--llvm` packs that LLVM's clang and lld, so the player needs no compiler. Without it the release uses the player's clang, 15 or
 newer. Pack on the oldest system the release should run on. `appimage.sh` names the [AppImage runtime](https://github.com/AppImage/type2-runtime)
