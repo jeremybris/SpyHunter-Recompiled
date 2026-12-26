@@ -100,15 +100,15 @@ Needs Visual Studio with the C++ tools and LLVM (clang), and the disc's files in
 
     tools\build.bat -j 8
 
-About five minutes from nothing, seconds after a change. `release.bat v0.2.0` then packs `SpyHunter-v0.2.0-Windows-x64.zip`. No game
+About five minutes from nothing, seconds after a change. `release.bat v0.2.1` then packs `SpyHunter-v0.2.1-Windows-x64.zip`. No game
 code goes in a release. Do not regenerate `config\game.toml` with `xbe_symbols`: some
 library functions in it were found by hand, and the hooks are listed there.
 
 ### Linux
 
     ./build.sh          # out/build/linux-release/SpyHunter
-    ./release.sh v0.2.0 --llvm /usr/lib/llvm-15    # SpyHunter-v0.2.0-Linux-x64.tar.xz
-    ./appimage.sh SpyHunter-v0.2.0-Linux-x64.tar.xz --runtime <file>    # the AppImage, from that archive
+    ./release.sh v0.2.1 --llvm /usr/lib/llvm-15    # SpyHunter-v0.2.1-Linux-x64.tar.xz
+    ./appimage.sh SpyHunter-v0.2.1-Linux-x64.tar.xz --runtime <file>    # the AppImage, from that archive
 
 `--llvm` packs that LLVM's clang and lld, so the player needs no compiler. Without it the release uses the player's clang, 15 or
 newer. Pack on the oldest system the release should run on. `appimage.sh` names the [AppImage runtime](https://github.com/AppImage/type2-runtime)
@@ -147,7 +147,7 @@ Checked with scripted runs of up to about a minute each, on one PC (Intel Arc B3
 - Direct3D 12, Direct3D 11 and Vulkan
 - The Recomp settings in the main menu and the pause menu, one and two players
 - The cheat switches, each on and off: the five movies played, a locked mission opened, the cheat grid, the 1983 game
-- Intro movies; sound in menus, missions, movies and the 1983 game (measured, not judged by ear)
+- Intro movies; sound in menus, missions (guns and crashes too), movies and the 1983 game (measured, not judged by ear)
 - The 1983 game: launch, play, return
 
 On Linux (Ubuntu 26.04 under WSL, drawn by the processor, as no graphics driver is available there):
