@@ -1728,12 +1728,15 @@ struct InputDraw {
 };
 }  // namespace
 
-// local change (SpyHunter port): screen space vertices over the whole width of a 640 wide frame, a fade or a backdrop:
-// State::title_frame, which narrows what lies on the picture, does not hold for them
-static bool FullWidth(uint32_t start, uint32_t count) {
-    if ((g_state.vs_handle & 1) || (g_state.vs_handle & 0xE) != 4) return false;  // D3DFVF_XYZRHW
+// local change (SpyHunter port): asked for each draw of screen space vertices in a frame with an answer of g_title_frame,
+// with that answer and the draw's left and right end; its own answer is the draw's State::title_frame
+uint32_t (*g_title_draw)(uint32_t frame, float left, float right) = nullptr;
+
+static uint32_t TitleDraw(uint32_t start, uint32_t count) {
+    const uint32_t frame = g_state.title_frame;
+    if (!frame || !g_title_draw || !count || (g_state.vs_handle & 1) || (g_state.vs_handle & 0xE) != 4) return frame;  // D3DFVF_XYZRHW
     const auto& st = g_state.streams[0];
-    if (!st.vb || !st.stride) return false;
+    if (!st.vb || !st.stride) return frame;
     const uint8_t* v = static_cast<const uint8_t*>(HostPtr(mem::VirtualFromPhysical(R32(st.vb + 4)))) + st.offset + size_t(start) * st.stride;
     float lo = 1e9f, hi = -1e9f;
     for (uint32_t i = 0; i < count; i++, v += st.stride) {
@@ -1742,7 +1745,7 @@ static bool FullWidth(uint32_t start, uint32_t count) {
         lo = std::min(lo, x);
         hi = std::max(hi, x);
     }
-    return lo <= 0.5f && hi >= 639;
+    return g_title_draw(frame, lo, hi);
 }
 
 HLE_STDCALL(D3DDevice_DrawVertices, 3) {
@@ -1751,8 +1754,7 @@ HLE_STDCALL(D3DDevice_DrawVertices, 3) {
     SyncDeferred();
     InputDraw input;
     HookedDraw draw;
-    uint32_t frame = g_state.title_frame;
-    if (frame && FullWidth(a[1], a[2])) g_state.title_frame = 0;
+    const uint32_t frame = std::exchange(g_state.title_frame, TitleDraw(a[1], a[2]));
     if (g_backend && draw.kept) g_backend->Draw(g_state, a[0], a[1], a[2], nullptr);
     g_state.title_frame = frame;
     return 0;

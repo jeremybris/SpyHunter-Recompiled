@@ -58,8 +58,10 @@ void SpyApplyBrightness() {  // whenever the game reads the controllers
 // The game only knows 4:3. In a mission the frame is shown at 16:9:
 // - 0xB7670 (camera in ecx) works out a camera's projection, and the planes it leaves things out by, when the camera is
 //   marked as changed. It gets a wider horizontal angle.
-// - The instruments are drawn with screen space vertices. They are drawn narrower toward the middle, so the frame's
-//   stretch gives them their shape back. A draw over the whole width, a fade, stays as it is (FullWidth in d3d8.cpp).
+// - What lies on the picture is drawn with screen space vertices. It is drawn narrower, so the frame's stretch gives it
+//   its shape back: the gauges toward the side they are at, which keeps them in the corners, everything else toward the
+//   middle (Place), the rear view's picture with its frame. A draw over the whole width, a fade, stays as it is.
+// - The rings around targets are where the game's wider camera has the target, and only their shape is narrowed.
 // The menus, the loading screens and the movies are flat pictures for 4:3, and are shown at that.
 bool g_spy_widescreen = true;  // settings.toml: widescreen
 
@@ -87,14 +89,15 @@ static void SetF32(uint32_t at, float v) { std::memcpy(kernel::HostPtr(at), &v, 
 
 X86_EXTERN_FUNC(__imp__sub_000B7670);
 X86_FUNC(sub_000B7670) {
-    constexpr uint32_t kFlags = 0x9E8, kAngleX = 0xA0C, kMode = 0xA1C;
+    constexpr uint32_t kFlags = 0x9E8, kAngleX = 0xA0C, kMode = 0xA1C, kLeft = 0xA20, kRight = 0xA24;  // the sides: 0 to 1
     constexpr uint32_t kChanged = 0x40, kPerspective = 0;
     constexpr double kHalfDegree = 3.14159265358979 / 360;
     static std::unordered_map<uint32_t, bool> wide_was;  // the game's thread only
 
     const uint32_t camera = ctx.ecx;
     if (kernel::R32(camera + kMode) != kPerspective) return __imp__sub_000B7670(ctx, base);
-    const bool wide = g_spy_widescreen;
+    // a camera for a part of the width, the rear view, keeps its angle: its part is narrowed instead (0x1048C0)
+    const bool wide = g_spy_widescreen && F32(camera + kLeft) < 0.01f && F32(camera + kRight) > 0.99f;
     auto [was, fresh] = wide_was.try_emplace(camera, wide);
     if (!fresh && was->second != wide) kernel::W32(camera + kFlags, kernel::R32(camera + kFlags) | kChanged);
     was->second = wide;
@@ -104,17 +107,87 @@ X86_FUNC(sub_000B7670) {
     if (wide) SetF32(camera + kAngleX, angle);
 }
 
+// 0x1048C0 (a setting on the stack) applies a setting of the device. Kind 3 is the part of the screen a camera draws to:
+// left, right, top, bottom, the last pixel counted in. The rear view's is narrowed as the frame around it is.
+X86_EXTERN_FUNC(__imp__sub_001048C0);
+X86_FUNC(sub_001048C0) {
+    constexpr uint32_t kScreenPart = 3;
+    const uint32_t setting = kernel::R32(ctx.esp + 4);
+    if (!g_wide_frame || !setting || kernel::R32(setting) != kScreenPart) return __imp__sub_001048C0(ctx, base);
+    const uint32_t left = kernel::R32(setting + 4), right = kernel::R32(setting + 8);
+    if (left >= right || right >= 640 || (left == 0 && right == 639)) return __imp__sub_001048C0(ctx, base);
+    const auto narrowed = [](uint32_t x) { return uint32_t(std::lround(320 + (float(x) - 320) / kWider)); };
+    kernel::W32(setting + 4, narrowed(left));
+    kernel::W32(setting + 8, narrowed(right + 1) - 1);
+    __imp__sub_001048C0(ctx, base);
+    kernel::W32(setting + 4, left);
+    kernel::W32(setting + 8, right);
+}
+
+// where a draw of the frame goes, State::title_frame
+enum Place : uint32_t { kAsIs, kMiddle, kLeft, kRight, kEnds };
+
+// the game's thread: which part of the HUD is being drawn. 0x3B250 calls them one after the other
+static bool g_gauges = false, g_divider = false, g_rings = false;
+
+static uint32_t PlaceDraw(uint32_t, float left, float right) {
+    if (left <= 0.5f && right >= 639) return kAsIs;
+    if (g_gauges) return left + right < 640 ? kLeft : kRight;
+    return g_divider ? kEnds : kMiddle;
+}
+extern uint32_t (*g_title_draw)(uint32_t, float, float);  // sdk/runtime/xdk/d3d8.cpp
+static const bool g_title_draw_set = (g_title_draw = PlaceDraw, true);
+
+// 0x39610: the gauges, two groups at the top corners: time, weapons and damage, and speed or place, weapons and turbo.
+// For one player they slide in from the sides
+X86_EXTERN_FUNC(__imp__sub_00039610);
+X86_FUNC(sub_00039610) {
+    g_gauges = true;
+    __imp__sub_00039610(ctx, base);
+    g_gauges = false;
+}
+// 0x38C50: the line between two players' halves, with the time in its middle
+X86_EXTERN_FUNC(__imp__sub_00038C50);
+X86_FUNC(sub_00038C50) {
+    g_divider = true;
+    __imp__sub_00038C50(ctx, base);
+    g_divider = false;
+}
+// these four move the rings, each toward the place of its target on the screen, through 0xEF350 (sprite in ecx, left, top)
+#define SPY_RINGS(fn)                \
+    X86_EXTERN_FUNC(__imp__##fn);    \
+    X86_FUNC(fn) {                   \
+        g_rings = true;              \
+        __imp__##fn(ctx, base);      \
+        g_rings = false;             \
+    }
+SPY_RINGS(sub_00038020)
+SPY_RINGS(sub_00038590)
+SPY_RINGS(sub_000384B0)
+SPY_RINGS(sub_000386F0)
+#undef SPY_RINGS
+
+X86_EXTERN_FUNC(__imp__sub_000EF350);
+X86_FUNC(sub_000EF350) {
+    if (g_rings && g_wide_frame) {  // drawn as kMiddle: from here its middle goes back to where it is now
+        const float half = float(int32_t(kernel::R32(ctx.ecx + 0x1C)) / 2), x = float(int32_t(kernel::R32(ctx.esp + 4)));
+        kernel::W32(ctx.esp + 4, uint32_t(std::lround(320 + (x + half - 320) * kWider - half)));
+    }
+    __imp__sub_000EF350(ctx, base);
+}
+
 namespace {
 struct FlatShapes : gpu::ShaderHooks {
     uint32_t VertexVariant(const gpu::State& s) const override {
         const bool screen_space = !(s.vs_handle & 1) && (s.vs_handle & 0xE) == 4;  // D3DFVF_XYZRHW
-        return screen_space && s.title_frame;
+        return screen_space ? s.title_frame : 0;
     }
     std::string Vertex(std::string hlsl, uint32_t variant) const override {
+        static const char* const kX[] = {"", "320 + (rhw.x - 320) * 0.75", "rhw.x * 0.75", "640 + (rhw.x - 640) * 0.75",
+                                         "rhw.x < 1 || rhw.x > 639 ? rhw.x : 320 + (rhw.x - 320) * 0.75"};
         const std::string at = "    oPos = float4(rhw.xy,";
-        size_t p = variant ? hlsl.find(at) : std::string::npos;
-        if (p != std::string::npos)
-            hlsl.insert(p, "    if (surf.x == 640) rhw.x = 320 + (rhw.x - 320) * 0.75;\n");
+        size_t p = variant && variant <= kEnds ? hlsl.find(at) : std::string::npos;
+        if (p != std::string::npos) hlsl.insert(p, std::string("    if (surf.x == 640) rhw.x = ") + kX[variant] + ";\n");
         return hlsl;
     }
 } g_flat_shapes;

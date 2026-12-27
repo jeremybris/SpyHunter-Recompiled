@@ -54,7 +54,7 @@ F10 opens the Recomp settings too, with the renderer, HDR and sound output. Besi
 
 | Setting | `settings.toml` | |
 |---|---|---|
-| Widescreen | `widescreen = true` | Missions at 16:9 with a wider view; the instruments keep their shape. Menus, loading screens and movies stay 4:3, as they were drawn |
+| Widescreen | `widescreen = true` | Missions at 16:9 with a wider view and the gauges in its corners. Menus, loading screens and movies stay 4:3, as they were drawn |
 | Brightness | `brightness = 100` | 100 to 200. The Xbox version is dark, on the console too, and 100 is how it looks there. Try 140 to 160 |
 | Skip intro videos | `skip_intro = true` | The logos, the intro movie, and the autosave and copyright screens before them: straight to the title |
 
@@ -100,15 +100,15 @@ Needs Visual Studio with the C++ tools and LLVM (clang), and the disc's files in
 
     tools\build.bat -j 8
 
-About five minutes from nothing, seconds after a change. `release.bat v0.2.2` then packs `SpyHunter-v0.2.2-Windows-x64.zip`. No game
+About five minutes from nothing, seconds after a change. `release.bat v0.2.3` then packs `SpyHunter-v0.2.3-Windows-x64.zip`. No game
 code goes in a release. Do not regenerate `config\game.toml` with `xbe_symbols`: some
 library functions in it were found by hand, and the hooks are listed there.
 
 ### Linux
 
     ./build.sh          # out/build/linux-release/SpyHunter
-    ./release.sh v0.2.2 --llvm /usr/lib/llvm-15    # SpyHunter-v0.2.2-Linux-x64.tar.xz
-    ./appimage.sh SpyHunter-v0.2.2-Linux-x64.tar.xz --runtime <file>    # the AppImage, from that archive
+    ./release.sh v0.2.3 --llvm /usr/lib/llvm-15    # SpyHunter-v0.2.3-Linux-x64.tar.xz
+    ./appimage.sh SpyHunter-v0.2.3-Linux-x64.tar.xz --runtime <file>    # the AppImage, from that archive
 
 `--llvm` packs that LLVM's clang and lld, so the player needs no compiler. Without it the release uses the player's clang, 15 or
 newer. Pack on the oldest system the release should run on. `appimage.sh` names the [AppImage runtime](https://github.com/AppImage/type2-runtime)
